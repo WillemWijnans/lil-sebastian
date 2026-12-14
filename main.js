@@ -6,6 +6,7 @@ const { execFile, execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { autoUpdater } = require('electron-updater');
 
 const DEFAULT_HOTKEY = 'Command+Shift+2';
 const TOOLBAR_H = 64;
@@ -27,6 +28,7 @@ const TARGETS = [
 ];
 
 let tray = null;
+let updateReady = null; // version string once an update is downloaded
 let hotkey = null;
 let hotkeyWin = null;
 let lastSaveDir = null; // remembered for the next Save this session
@@ -167,6 +169,34 @@ function sendToMenu() {
   return items;
 }
 
+// Updates come from GitHub Releases. Only works in the signed, packaged app.
+function setupUpdater() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-downloaded', (info) => {
+    updateReady = info.version;
+    buildTray();
+    new Notification({ title: 'Lil Sebastian', body: `Version ${info.version} is ready. Choose Restart to Update in the menu bar.` }).show();
+  });
+  autoUpdater.on('error', (e) => console.error('Update check failed:', e && e.message));
+  autoUpdater.checkForUpdates().catch(() => {});
+  setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 6 * 60 * 60 * 1000);
+}
+
+function checkForUpdates() {
+  if (!app.isPackaged) {
+    dialog.showMessageBox({ message: 'Updates only work in the installed app.' });
+    return;
+  }
+  autoUpdater.checkForUpdates().then((r) => {
+    const latest = r && r.updateInfo && r.updateInfo.version;
+    if (!latest || latest === app.getVersion()) {
+      dialog.showMessageBox({ message: 'Lil Sebastian is up to date.', detail: `Version ${app.getVersion()}` });
+    }
+  }).catch(() => dialog.showMessageBox({ message: 'Could not check for updates.', detail: 'Check your internet connection and try again.' }));
+}
+
 function buildTray() {
   if (!tray) {
     // *Template.png lets macOS tint it for light and dark menu bars.
@@ -178,6 +208,9 @@ function buildTray() {
     { label: 'Change Hotkey…', click: () => openHotkeyWindow(false) },
     { label: 'Send To', submenu: sendToMenu() },
     { type: 'separator' },
+    updateReady
+      ? { label: `Restart to Update (v${updateReady})`, click: () => autoUpdater.quitAndInstall() }
+      : { label: 'Check for Updates…', click: checkForUpdates },
     {
       label: 'Open at Login',
       type: 'checkbox',
@@ -341,6 +374,7 @@ app.whenReady().then(() => {
   const cfg = readConfig();
   hotkey = (cfg && cfg.hotkey) || DEFAULT_HOTKEY;
   buildTray();
+  setupUpdater();
   if (!cfg) {
     openHotkeyWindow(true); // first run: let them pick
   } else if (applyHotkey(hotkey)) {

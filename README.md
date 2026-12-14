@@ -36,7 +36,7 @@ The details are handled for you:
 
    Not sure which you have? Apple menu → About This Mac → Chip.
 2. Open the DMG and drag **Lil Sebastian** into Applications.
-3. Open Lil Sebastian from Applications. macOS will say it can't verify the app, because it isn't signed with a paid Apple developer account. Click **Done**, then go to System Settings → Privacy & Security, scroll down, and click **Open Anyway** next to Lil Sebastian.
+3. Open Lil Sebastian from Applications. It is signed and notarized by Apple, so it opens with no warning.
 4. A little horse appears in your menu bar, and Lil Sebastian asks you to pick a capture hotkey. Press the keys you want, or click Done to keep **⌘⇧2**.
 5. Your first capture triggers the **Screen Recording** permission prompt. Turn on Lil Sebastian in System Settings → Privacy & Security → Screen Recording, then quit it from the horse menu and open it again. Until you do, captures show only your wallpaper.
 
@@ -96,7 +96,7 @@ From source, the macOS permission prompts name "Electron" instead of Lil Sebasti
 
 ## Limitations
 
-- Not signed or notarized, so macOS asks you to approve it once.
+- Updates install themselves. From v1.0.1 on, the horse menu has Check for Updates… and Restart to Update. If you have v1.0.0, download v1.0.1 by hand once.
 - No redo or crop yet.
 
 ## License
